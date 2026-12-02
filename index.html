@@ -20,11 +20,12 @@ try{
   if(__meta) __meta.content=__light?"#f3f6fb":"#0a0f18";
 }catch(e){document.documentElement.dataset.theme="dark";document.documentElement.dataset.mode="dark";}
 </script>
+<script>try{var __sb=localStorage.getItem("rentalTracker.sidebar");if(__sb!=="c"&&__sb!=="o")__sb=innerWidth<1400?"c":"o";document.documentElement.dataset.sb=__sb;}catch(e){document.documentElement.dataset.sb="o";}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- Loaded non-blocking: the app is fully usable offline with the system font stack. -->
-<link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@500;600;700&family=Fira+Sans:wght@400;500;600;700&display=swap">
-<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@500;600;700&family=Fira+Sans:wght@400;500;600;700&display=swap"></noscript>
+<link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap"></noscript>
 <style>
 /* =========================================================================
    RENTAL TRACKER - design system
@@ -620,6 +621,116 @@ tr[data-state="ended"] .pill{filter:none}
 }
 
 /* =========================================================================
+   UI REFRESH - visual layer only. Same markup, same JS, same token names.
+   Sidebar navigation on desktop, refined type, calmer surfaces, clearer hierarchy.
+   ========================================================================= */
+:root{
+  --font:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --bg:#090b11;--bg-soft:#0d1017;--panel:#10141c;--panel2:#151a25;--panel3:#1c2230;
+  --line:#242c3c;--line-soft:#1a212e;--txt:#e8ecf4;--dim:#9aa5b8;--dim2:#8691a6;
+  --acc:#3a6bf0;--acc-strong:#2b55d2;--acc-text:#92b1ff;--acc-soft:rgba(79,124,255,.14);
+  --r-xs:7px;--r-sm:10px;--r-md:12px;--r-lg:16px;--r-xl:20px;
+  --shadow-2:inset 0 1px 0 rgba(255,255,255,.035),0 20px 40px -30px rgba(0,0,0,.9);
+  --sb-w:0px;
+}
+html[data-theme="light"]{
+  --bg:#f4f6fb;--bg-soft:#eef1f8;--panel:#fff;--panel2:#f6f8fc;--panel3:#eceff6;
+  --line:#dde3ee;--line-soft:#e8ecf4;--txt:#121826;--dim:#566178;--dim2:#636e85;
+  --acc:#2f5fe0;--acc-strong:#2449bd;--acc-text:#2449bd;--acc-soft:rgba(47,95,224,.09);
+  --shadow-2:0 1px 2px rgba(18,24,38,.05),0 18px 34px -26px rgba(18,24,38,.30);
+}
+body{font:14px/1.55 var(--font);font-feature-settings:"cv11","ss03";font-variant-numeric:tabular-nums}
+.topbar{background:color-mix(in srgb,var(--bg) 80%,transparent);box-shadow:none;border-bottom:1px solid var(--line-soft)}
+header.appbar{padding:12px 24px}
+.brand-mark{border-radius:12px}
+
+/* ---- cards, headings ---- */
+.wrap{padding:0 24px;gap:24px}
+main{padding:28px 0 90px}
+.pagehead{margin:0 0 22px}
+.pagehead h2{font-size:28px;font-weight:700;letter-spacing:-.035em}
+.pagehead p{font-size:14px;margin-top:6px}
+.card{border-radius:var(--r-lg);padding:22px;margin-bottom:18px;background-image:none}
+.card h2{font-size:13.5px;font-weight:650;letter-spacing:-.005em;text-transform:none;color:var(--txt);margin-bottom:16px}
+.card h2::before{width:7px;height:7px;border-radius:50%;background:var(--acc-text);box-shadow:0 0 0 4px var(--acc-soft)}
+.rail .card,.rail2 .card{padding:16px;border-radius:var(--r-lg)}
+.rail .card h2,.rail2 .card h2{font-size:12.5px}
+.rail .card h2::before,.rail2 .card h2::before{height:6px}
+
+/* ---- KPI tiles ---- */
+.kpis{gap:12px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));container-type:inline-size}
+@container (min-width:820px){
+  .kpis{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+  .kpi .v{white-space:nowrap}
+}
+.kpi{border-radius:14px;padding:14px 14px 16px;background-image:none;min-width:0}
+.kpi::after{display:none}
+.kpi::before{content:"";position:absolute;inset:0 0 auto 0;height:2px;background:linear-gradient(90deg,var(--acc-text),transparent 70%);opacity:.55}
+.kpi .l{font-size:12px;text-transform:none;letter-spacing:0;font-weight:600}
+.kpi .v{font-size:clamp(15px,1.7cqw,24px);font-weight:700;letter-spacing:-.03em;margin-top:8px}
+
+/* ---- controls ---- */
+input,select,textarea{border-radius:var(--r-sm);min-height:40px;font-size:14px}
+textarea{font-family:var(--mono)}
+.b{border-radius:var(--r-sm);min-height:38px;padding:9px 16px;background:var(--acc);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 10px 20px -14px color-mix(in srgb,var(--acc) 90%,#000)}
+.b:hover{filter:brightness(1.1)}
+.b.sec{background:var(--panel2);box-shadow:none}
+.b.dgr{background:#d7284f}
+.b.sm{min-height:34px;padding:6px 12px;border-radius:var(--r-xs)}
+.pill{padding:3px 10px;font-size:11.5px}
+.bar{height:9px;background:var(--panel3)}
+
+/* ---- tables ---- */
+th,td{padding:13px 12px}
+thead th{background:transparent;border-bottom:1px solid var(--line);font-size:11px;letter-spacing:.06em}
+thead th:first-child,thead th:last-child{border-radius:0}
+tfoot td{background:var(--panel2)}
+.tnt-bar{border-radius:var(--r-md);padding:10px}
+
+/* ---- navigation (top strip on narrow screens) ---- */
+nav{padding:2px 16px 10px;gap:6px}
+nav button{border-radius:999px;padding:8px 14px;font-weight:550}
+nav button.on{background:var(--acc-soft);color:var(--acc-text);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 40%,transparent)}
+nav button:hover{background:var(--panel2)}
+nav button.on:hover{background:var(--acc-soft)}
+
+/* ---- desktop sidebar: the existing <nav> becomes a fixed rail ---- */
+@media (min-width:1201px){
+  :root{--sb-w:248px}
+  :root[data-sb="c"]{--sb-w:76px}
+  .topbar,.banner,.wrap{margin-left:var(--sb-w);transition:margin-left .22s var(--ease)}
+  .banner{margin-right:24px}
+  .topbar{-webkit-backdrop-filter:none;backdrop-filter:none;background:color-mix(in srgb,var(--bg) 94%,transparent)}
+  .topbar .brand{display:none}
+  nav{position:fixed;left:0;top:0;bottom:0;z-index:70;width:var(--sb-w);flex-direction:column;align-items:stretch;
+    gap:3px;padding:84px 12px 20px;overflow:hidden auto;background:var(--panel);border-right:1px solid var(--line-soft);
+    transition:width .22s var(--ease),box-shadow .22s var(--ease)}
+  nav::before{content:"";position:absolute;left:16px;top:20px;width:44px;height:44px;border-radius:13px;
+    background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 10.5 12 3l9 7.5'/%3E%3Cpath d='M5.5 9.5V21h13V9.5'/%3E%3Cpath d='M9.5 21v-6h5v6'/%3E%3C/svg%3E") center/22px no-repeat,
+      linear-gradient(145deg,var(--acc-text),var(--acc) 55%,var(--acc-strong));
+    box-shadow:0 12px 24px -14px color-mix(in srgb,var(--acc) 95%,transparent),inset 0 1px 0 rgba(255,255,255,.35)}
+  nav::after{content:"Rental Tracker";position:absolute;left:72px;top:20px;height:44px;display:flex;align-items:center;
+    font-size:15.5px;font-weight:700;letter-spacing:-.02em;color:var(--txt-strong);white-space:nowrap}
+  nav button{position:relative;width:100%;border-radius:12px;padding:11px 17px;gap:14px;font-size:14px;white-space:nowrap}
+  nav button svg{width:18px;height:18px}
+  nav button.on::after{content:"";position:absolute;left:-12px;top:10px;bottom:10px;width:3px;border-radius:0 3px 3px 0;background:var(--acc-text)}
+  .rail{top:calc(var(--top-h) + 20px)}
+}
+@media (min-width:1201px){
+  :root[data-sb="c"] nav button span,:root[data-sb="c"] nav::after{display:none}
+  :root[data-sb="c"] nav button{padding:11px 17px}
+}
+.sbtoggle{display:none;padding:0;width:38px;min-width:38px}
+.sbtoggle svg{width:18px;height:18px}
+@media (min-width:1201px){.sbtoggle{display:inline-flex}}
+@media (max-width:900px){
+  .kpis{grid-auto-flow:row;grid-auto-columns:auto}
+}
+@media print{.topbar,.banner,.wrap{margin-left:0!important}}
+
+/* =========================================================================
    PAPER / PRINT - receipt + report. Kept light on purpose so what is on screen
    matches what comes out of the printer.
    ========================================================================= */
@@ -802,6 +913,7 @@ tr[data-state="ended"] .pill{filter:none}
 
 <div class="topbar">
 <header class="appbar">
+  <button type="button" class="b sec sm sbtoggle" id="sbToggle" aria-controls="sbNav" aria-label="Toggle sidebar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></svg></button>
   <div class="brand">
     <span class="brand-mark" aria-hidden="true">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V21h13V9.5"/><path d="M9.5 21v-6h5v6"/></svg>
@@ -860,7 +972,7 @@ tr[data-state="ended"] .pill{filter:none}
   </div>
 </header>
 
-<nav role="tablist" aria-label="Sections">
+<nav role="tablist" aria-label="Sections" id="sbNav">
   <button data-s="dash" class="on" role="tab" aria-selected="true" tabindex="0" onclick="go('dash')">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>Dashboard</span>
   </button>
@@ -4170,6 +4282,19 @@ window.addEventListener("hashchange",()=>{
   if(s&&$("#s-"+s)) go(s);
 });
 window.addEventListener("beforeunload",save);
+</script>
+<script>
+(function(){
+  var h=document.documentElement,b=document.getElementById("sbToggle");
+  function sync(){var c=h.dataset.sb==="c";if(b){b.setAttribute("aria-expanded",c?"false":"true");b.title=c?"Expand sidebar":"Collapse sidebar";}}
+  if(b)b.addEventListener("click",function(){
+    h.dataset.sb=h.dataset.sb==="c"?"o":"c";
+    try{localStorage.setItem("rentalTracker.sidebar",h.dataset.sb);}catch(e){}
+    sync();
+  });
+  document.querySelectorAll("nav button[data-s]").forEach(function(n){var t=n.querySelector("span");if(t)n.title=t.textContent.trim();});
+  sync();
+})();
 </script>
 </body>
 </html>
