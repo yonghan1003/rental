@@ -997,6 +997,9 @@ nav button.on:hover{background:var(--acc-soft)}
   <button data-s="tax" role="tab" aria-selected="false" tabindex="-1" onclick="go('tax')">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8"/><path d="M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 19h8"/></svg><span>Income Tax</span>
   </button>
+  <button data-s="roi" role="tab" aria-selected="false" tabindex="-1" onclick="go('roi')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg><span>ROI</span>
+  </button>
   <button data-s="report" role="tab" aria-selected="false" tabindex="-1" onclick="go('report')">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/></svg><span>Report</span>
   </button>
@@ -1360,6 +1363,47 @@ nav button.on:hover{background:var(--acc-soft)}
     </tr></thead><tbody id="taxBandsBody"></tbody></table></div>
     <button class="b sec sm" onclick="taxAddBand()">+ Add band</button>
     <button class="b sec sm" onclick="taxResetBands()">⟲ Reset to YA 2025 defaults</button>
+  </div>
+</section>
+
+<!-- ============ ROI ============ -->
+<section id="s-roi">
+  <div class="pagehead">
+    <div>
+      <h2>ROI</h2>
+      <p>Cash return from rent, costs and mortgage. No purchase price needed.</p>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Period</h2>
+    <div class="row-actions">
+      <label for="roiPeriod" style="margin:0">Show</label>
+      <select id="roiPeriod" onchange="roiSetPeriod(this.value)"></select>
+    </div>
+    <p class="note" style="margin-top:10px"><b>ROI on outlay</b> = net cash flow &divide; everything you paid out as owner (mortgage, maintenance fee and other owner costs). Income is rent, parking and other charges you received. Tenant-borne utilities and deposits are not counted. Only months that have a record are included, so a vacant month with a recorded mortgage counts against you.</p>
+  </div>
+  <div class="card">
+    <div class="kpis" id="roiKpis"></div>
+    <div class="note" id="roiNote"></div>
+  </div>
+  <div class="card">
+    <h2>Where the money goes</h2>
+    <div id="roiSplit"></div>
+  </div>
+  <div class="card">
+    <h2>Cumulative net cash flow</h2>
+    <div class="note" style="margin:0 0 10px">Running total of income minus owner outlay. Red means you are behind overall; where the line crosses zero is your cash break-even.</div>
+    <div id="roiCum"></div>
+  </div>
+  <div class="card">
+    <h2>Income vs outlay</h2>
+    <div id="roiBars"></div>
+  </div>
+  <div class="card">
+    <h2>Month by month</h2>
+    <div class="scroll"><table><thead><tr>
+      <th>Month</th><th class="num">Income (RM)</th><th class="num">Mortgage (RM)</th><th class="num">Other costs (RM)</th><th class="num">Net (RM)</th><th class="num">ROI</th>
+    </tr></thead><tbody id="roiBody"></tbody><tfoot id="roiFoot"></tfoot></table></div>
   </div>
 </section>
 
@@ -4145,6 +4189,102 @@ function setC(id,f,v){ CFG.cats.find(c=>c.id===id)[f]=v; save(); renderMonth(); 
 function delCat(id){ if(!confirm("Remove this category?"))return; CFG.cats=CFG.cats.filter(c=>c.id!==id); renderSetup(); renderMonth(); save(); }
 function addCat(){ const n=prompt("Category name?"); if(n) CFG.cats.push({id:"c"+Date.now(),name:n,bearer:"you"}); renderSetup(); save(); }
 
+/* ---------- ROI (cash-based) ----------
+   No purchase price or valuation: the return is measured against what the owner actually paid
+   out each month. calc() is read-only, so viewing this tab never creates blank months. Owner
+   outlay = calc().owner, which already holds the mortgage and maintenance fee (both are fixed
+   landlord categories) plus every other landlord-borne category. Tenant-borne costs are out. */
+let ROI_P="all";
+function roiSetPeriod(v){ ROI_P=v||"all"; roiRender(); }
+function roiMonths(){
+  return Object.keys(MONTHS).sort().filter(m=>/^\d{4}-\d{2}$/.test(m)).filter(m=>{
+    const c=calc(m); return c.income>0||c.owner>0;
+  });
+}
+function roiRows(ms){
+  return ms.map(m=>{
+    const c=calc(m);
+    const mort=c.fin, maint=c.maint, other=Math.max(0,c.owner-c.fin-c.maint);
+    const out=c.owner, net=c.income-out;
+    return {m,income:c.income,mort,maint,other,out,net,roi:out>0?net/out*100:null};
+  });
+}
+function roiPct(v){ return v==null?"-":(v>0?"+":"")+v.toFixed(1)+"%"; }
+function roiRender(){
+  const el=$("#roiKpis"); if(!el) return;
+  const all=roiMonths();
+  const years=[...new Set(all.map(m=>m.slice(0,4)))];
+  if(ROI_P!=="all"&&!years.includes(ROI_P)) ROI_P="all";
+  const sel=$("#roiPeriod");
+  if(sel){
+    sel.innerHTML='<option value="all">All recorded months</option>'+years.map(y=>`<option value="${y}">${y}</option>`).join("");
+    sel.value=ROI_P;
+  }
+  const ms=ROI_P==="all"?all:all.filter(m=>m.startsWith(ROI_P));
+  const R=roiRows(ms);
+  const n=R.length;
+  const T=R.reduce((a,r)=>({income:a.income+r.income,mort:a.mort+r.mort,maint:a.maint+r.maint,other:a.other+r.other,out:a.out+r.out,net:a.net+r.net}),
+                   {income:0,mort:0,maint:0,other:0,out:0,net:0});
+  const roi=T.out>0?T.net/T.out*100:null;
+  const cover=T.out>0?T.income/T.out:null;
+  const losing=R.filter(r=>r.net<0).length;
+  const fmt=v=>"RM "+Math.round(v).toLocaleString("en-MY");
+
+  if(!n){
+    el.innerHTML="";
+    $("#roiNote").textContent="No months with income or costs recorded yet. Add rent and expenses in Monthly Update and the ROI appears here.";
+    ["#roiSplit","#roiCum","#roiBars"].forEach(id=>{ $(id).innerHTML=""; });
+    $("#roiBody").innerHTML=""; $("#roiFoot").innerHTML="";
+    return;
+  }
+  const k=[
+    ["Total income",rm(T.income),"pos"],
+    ["Owner outlay",rm(T.out),""],
+    ["Net cash flow",rm(T.net),T.net>=0?"pos":"neg"],
+    ["ROI on outlay",roiPct(roi),roi==null?"":(roi>=0?"pos":"neg")],
+    ["Income covers costs",cover==null?"-":cover.toFixed(2)+"x",cover==null?"":(cover>=1?"pos":"neg")],
+    ["Avg net / month",rm(T.net/n),T.net>=0?"pos":"neg"],
+    ["Annualised net",rm(T.net/n*12),T.net>=0?"pos":"neg"],
+    ["Loss-making months",losing+" of "+n,losing?"neg":"pos"]
+  ];
+  el.innerHTML=k.map(x=>`<div class="kpi"><div class="l">${x[0]}</div><div class="v ${x[2]}">${x[1]}</div></div>`).join("");
+  $("#roiNote").innerHTML="Based on "+n+" recorded month"+(n===1?"":"s")+" ("+mLabel(ms[0])+(n>1?" to "+mLabel(ms[n-1]):"")+"). "
+    +"The mortgage here is the <b>full instalment</b>, so part of it is principal that you are paying down your loan with. "
+    +"That is real cash out, which is why this is a cash view and not a profit view.";
+
+  /* outlay split */
+  const pc=v=>T.out>0?(v/T.out*100).toFixed(1)+"%":"-";
+  const rowsS=[["Mortgage instalments",T.mort],["Maintenance fee",T.maint],["Other owner costs",T.other]];
+  $("#roiSplit").innerHTML='<div class="nsum">'+rowsS.map(([lb,v],i)=>
+    `<div class="nrow sub"><span class="no">${i+1}.</span><span class="lb">${lb}</span><span class="vl">${rm(v)}</span><span class="note" style="flex:none;margin-left:6px">${pc(v)} of outlay</span></div>`).join("")
+    +`<div class="nrow sub tot"><span class="no"></span><span class="lb"><b>Total owner outlay</b></span><span class="vl">${rm(T.out)}</span></div>`
+    +(T.income>0?`<div class="nrow sub"><span class="no"></span><span class="lb">Outlay as share of income</span><span class="vl">${(T.out/T.income*100).toFixed(1)}%</span></div>`:"")
+    +"</div>";
+
+  /* charts */
+  let run=0; const cum=R.map(r=>(run+=r.net));
+  $("#roiCum").innerHTML=svgChart(ms,[{name:"Cumulative net cash flow",color:"#8b5cf6",vals:cum}],fmt,{h:210,type:"line"});
+  $("#roiBars").innerHTML=svgChart(ms,[
+    {name:"Income",color:"#22c55e",vals:R.map(r=>r.income)},
+    {name:"Owner outlay",color:"#ef4444",vals:R.map(r=>r.out)}
+  ],fmt,{h:210,type:"bar"});
+
+  /* table, newest first */
+  $("#roiBody").innerHTML=R.slice().reverse().map(r=>`<tr>
+    <td>${mLabel(r.m)}</td>
+    <td class="num">${rm(r.income)}</td>
+    <td class="num">${rm(r.mort)}</td>
+    <td class="num">${rm(r.other+r.maint)}</td>
+    <td class="num ${r.net>=0?"pos":"neg"}">${rm(r.net)}</td>
+    <td class="num ${r.roi==null?"":(r.roi>=0?"pos":"neg")}">${roiPct(r.roi)}</td></tr>`).join("");
+  $("#roiFoot").innerHTML=`<tr><td><b>Total</b></td>
+    <td class="num"><b>${rm(T.income)}</b></td>
+    <td class="num"><b>${rm(T.mort)}</b></td>
+    <td class="num"><b>${rm(T.other+T.maint)}</b></td>
+    <td class="num ${T.net>=0?"pos":"neg"}"><b>${rm(T.net)}</b></td>
+    <td class="num ${roi==null?"":(roi>=0?"pos":"neg")}"><b>${roiPct(roi)}</b></td></tr>`;
+}
+
 /* ---------- nav / boot ---------- */
 /* Native month inputs paint their own "09/2026" and ignore CSS, so each one gets wrapped in
    a span with our own "Sep 2026" label layered on top. The input text is made transparent
@@ -4186,7 +4326,7 @@ function hookMonthValues(){
 /* Which section is showing, for the document title. Kept in sync with the nav buttons. */
 const SECTION_TITLES={
   dash:"Dashboard", month:"Monthly Update", tenants:"Tenants & Parking", deposit:"Deposits",
-  receipt:"Receipt", csv:"Import CSV", charts:"Graphs", tax:"Income Tax", report:"Report",
+  receipt:"Receipt", csv:"Import CSV", charts:"Graphs", tax:"Income Tax", roi:"ROI", report:"Report",
   history:"History", setup:"Setup"
 };
 /* The topbar is sticky, so the sidebar and in-page anchors need to know how tall it is.
@@ -4237,6 +4377,7 @@ function go(s){
   if(s==="report")renderReport();
   if(s==="history")renderHistory();
   if(s==="setup")renderSetup();
+  if(s==="roi")roiRender();
   if(s==="tax")taxRender();
   renderRail();
   syncMonthLabels();
